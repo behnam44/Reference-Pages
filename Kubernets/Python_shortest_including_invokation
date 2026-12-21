@@ -1,0 +1,466 @@
+
+from kubernetes import client, config, watch
+from kubernetes.client.rest import ApiException
+
+config.load_kube_config()
+v1 = client.CoreV1Api()
+apps = client.AppsV1Api()
+batch = client.BatchV1Api()
+network = client.NetworkingV1Api()
+rbac = client.RbacAuthorizationV1Api()
+autoscaling = client.AutoscalingV1Api()
+storage = client.StorageV1Api()
+custom = client.CustomObjectsApi()
+
+ns = "default"
+
+"""A few kubectl commands are local CLI operations rather than API requests, and some output 
+formatting is handled by kubectl. For those, the snippet runs the matching CLI command."""
+
+import subprocess
+
+# Run a kubectl command directly when Python client has no local equivalent
+def cli(command):
+    return subprocess.run(command, check=True, text=True, capture_output=True).stdout
+
+
+### 1. Cluster Management
+# kubectl cluster-info
+print(cli(["kubectl", "cluster-info"]))
+
+# kubectl get nodes
+print([n.metadata.name for n in v1.list_node().items])
+
+# kubectl get nodes -o wide
+print([(n.metadata.name, n.status.addresses, n.status.node_info) for n in v1.list_node().items])
+
+# kubectl describe node node_name
+print(v1.read_node("node_name"))
+
+# kubectl top nodes
+print(cli(["kubectl", "top", "nodes"]))
+
+# kubectl version
+print(cli(["kubectl", "version"]))
+
+
+### 2. Pod Management
+# kubectl get pods
+print([p.metadata.name for p in v1.list_namespaced_pod(ns).items])
+
+# kubectl get pods -A
+print([(p.metadata.namespace, p.metadata.name) for p in v1.list_pod_for_all_namespaces().items])
+
+# kubectl get pods -o wide
+print([(p.metadata.name, p.status.pod_ip, p.spec.node_name) for p in v1.list_namespaced_pod(ns).items])
+
+# kubectl get pods -w
+for e in watch.Watch().stream(v1.list_namespaced_pod, ns): print(e["type"], e["object"].metadata.name)
+
+# kubectl describe pod pod_name
+print(v1.read_namespaced_pod("pod_name", ns))
+
+# kubectl logs pod_name
+print(v1.read_namespaced_pod_log("pod_name", ns))
+
+# kubectl logs pod_name -c container_name
+print(v1.read_namespaced_pod_log("pod_name", ns, container="container_name"))
+
+# kubectl logs pod_name --previous
+print(v1.read_namespaced_pod_log("pod_name", ns, previous=True))
+
+# kubectl logs -f pod_name
+for line in v1.read_namespaced_pod_log("pod_name", ns, follow=True, _preload_content=False): print(line.decode().rstrip())
+
+# kubectl exec -it pod_name -c container_name -- command
+from kubernetes.stream import stream
+print(stream(v1.connect_get_namespaced_pod_exec, "pod_name", ns, container="container_name", command=["command"], stdin=True, stdout=True, stderr=True, tty=True))
+
+# kubectl port-forward pod/pod_name 8080:80
+print(cli(["kubectl", "port-forward", "pod/pod_name", "8080:80"]))
+
+# kubectl delete pod pod_name
+v1.delete_namespaced_pod("pod_name", ns)
+
+
+
+### 3. Deployment Management
+
+# kubectl apply -f <file>
+print(cli(["kubectl", "apply", "-f", "<file>"]))
+
+# kubectl apply -f <dir>
+print(cli(["kubectl", "apply", "-f", "<dir>"]))
+
+# kubectl apply -k <dir>
+print(cli(["kubectl", "apply", "-k", "<dir>"]))
+
+# kubectl get deployments
+print([d.metadata.name for d in apps.list_namespaced_deployment(ns).items])
+
+# kubectl get deployments -A
+print([(d.metadata.namespace, d.metadata.name) for d in apps.list_deployment_for_all_namespaces().items])
+
+# kubectl describe deployment deployment_name
+print(apps.read_namespaced_deployment("deployment_name", ns))
+
+# kubectl scale deployment deployment_name --replicas=3
+apps.patch_namespaced_deployment_scale("deployment_name", ns, {"spec": {"replicas": 3}})
+
+# kubectl rollout status deployment/deployment_name
+print(cli(["kubectl", "rollout", "status", "deployment/deployment_name", "-n", ns]))
+
+# kubectl rollout history deployment/deployment_name
+print(cli(["kubectl", "rollout", "history", "deployment/deployment_name", "-n", ns]))
+
+# kubectl rollout undo deployment/deployment_name
+print(cli(["kubectl", "rollout", "undo", "deployment/deployment_name", "-n", ns]))
+
+# kubectl rollout restart deployment/deployment_name
+apps.patch_namespaced_deployment("deployment_name", ns, {"spec": {"template": {"metadata": {"annotations": {"kubectl.kubernetes.io/restartedAt": "now"}}}})
+
+# kubectl set image deployment/deployment_name container_name=image:tag
+apps.patch_namespaced_deployment("deployment_name", ns, {"spec": {"template": {"spec": {"containers": [{"name": "container_name", "image": "image:tag"}]}}}})
+
+# kubectl delete deployment deployment_name
+apps.delete_namespaced_deployment("deployment_name", ns)
+
+### 4. Service Management
+
+# kubectl get services
+print([s.metadata.name for s in v1.list_namespaced_service(ns).items])
+
+# kubectl get services -A
+print([(s.metadata.namespace, s.metadata.name) for s in v1.list_service_for_all_namespaces().items])
+
+# kubectl get endpoints
+print([e.metadata.name for e in v1.list_namespaced_endpoints(ns).items])
+
+# kubectl describe service service_name
+print(v1.read_namespaced_service("service_name", ns))
+
+# kubectl expose deployment deployment_name --type=LoadBalancer --port=80
+print(cli(["kubectl", "expose", "deployment", "deployment_name", "--type=LoadBalancer", "--port=80", "-n", ns]))
+
+# kubectl port-forward service/service_name 8080:80
+print(cli(["kubectl", "port-forward", "service/service_name", "8080:80", "-n", ns]))
+
+# kubectl delete service service_name
+v1.delete_namespaced_service("service_name", ns)
+
+### 5. Namespace Management
+
+# kubectl get namespaces
+print([n.metadata.name for n in v1.list_namespace().items])
+
+# kubectl describe namespace namespace_name
+print(v1.read_namespace("namespace_name"))
+
+# kubectl create namespace namespace_name
+v1.create_namespace(client.V1Namespace(metadata=client.V1ObjectMeta(name="namespace_name")))
+
+# kubectl config set-context --current --namespace=namespace_name
+print(cli(["kubectl", "config", "set-context", "--current", "--namespace=namespace_name"]))
+
+# kubectl delete namespace namespace_name
+v1.delete_namespace("namespace_name")
+
+### 6. Context and Configuration Management
+
+# kubectl config get-contexts
+print(cli(["kubectl", "config", "get-contexts"]))
+
+# kubectl config current-context
+print(config.list_kube_config_contexts()[1]["name"])
+
+# kubectl config use-context context_name
+print(cli(["kubectl", "config", "use-context", "context_name"]))
+
+# kubectl config view
+print(cli(["kubectl", "config", "view"]))
+
+# kubectl create configmap configmap_name --from-file=path/to/file
+import pathlib
+v1.create_namespaced_config_map(ns, client.V1ConfigMap(metadata=client.V1ObjectMeta(name="configmap_name"), data={pathlib.Path("path/to/file").name: pathlib.Path("path/to/file").read_text()}))
+
+# kubectl create secret generic secret_name --from-literal=key=value
+import base64
+v1.create_namespaced_secret(ns, client.V1Secret(metadata=client.V1ObjectMeta(name="secret_name"), string_data={"key": "value"}))
+
+# kubectl describe configmap configmap_name
+print(v1.read_namespaced_config_map("configmap_name", ns))
+
+# kubectl describe secret secret_name
+print(v1.read_namespaced_secret("secret_name", ns).metadata)
+
+# kubectl get configmaps
+print([c.metadata.name for c in v1.list_namespaced_config_map(ns).items])
+
+# kubectl get secrets
+print([s.metadata.name for s in v1.list_namespaced_secret(ns).items])
+
+# kubectl edit configmap configmap_name
+print(cli(["kubectl", "edit", "configmap", "configmap_name", "-n", ns]))
+
+### 7. Volume Management
+# kubectl get pv
+print([p.metadata.name for p in v1.list_persistent_volume().items])
+
+# kubectl get pvc
+print([p.metadata.name for p in v1.list_namespaced_persistent_volume_claim(ns).items])
+
+# kubectl get pvc -A
+print([(p.metadata.namespace, p.metadata.name) for p in v1.list_persistent_volume_claim_for_all_namespaces().items])
+
+# kubectl describe pv pv_name
+print(v1.read_persistent_volume("pv_name"))
+
+# kubectl describe pvc pvc_name
+print(v1.read_namespaced_persistent_volume_claim("pvc_name", ns))
+
+### 8. Health Checks
+
+# kubectl describe pod pod_name
+print(v1.read_namespaced_pod("pod_name", ns))
+
+# kubectl get pod pod_name -o wide
+p = v1.read_namespaced_pod("pod_name", ns); print(p.status.phase, p.status.pod_ip, p.spec.node_name)
+
+# kubectl get events --sort-by=.metadata.creationTimestamp
+print(sorted(v1.list_namespaced_event(ns).items, key=lambda e: e.metadata.creation_timestamp))
+
+
+### 9. Secrets and ConfigMaps
+
+# kubectl create secret generic secret_name --from-file=path/to/file
+v1.create_namespaced_secret(ns, client.V1Secret(metadata=client.V1ObjectMeta(name="secret_name"), data={pathlib.Path("path/to/file").name: base64.b64encode(pathlib.Path("path/to/file").read_bytes()).decode()}))
+
+# kubectl create secret generic secret_name --from-literal=key=value
+v1.create_namespaced_secret(ns, client.V1Secret(metadata=client.V1ObjectMeta(name="secret_name"), string_data={"key": "value"}))
+
+# kubectl create configmap configmap_name --from-file=path/to/file
+v1.create_namespaced_config_map(ns, client.V1ConfigMap(metadata=client.V1ObjectMeta(name="configmap_name"), data={pathlib.Path("path/to/file").name: pathlib.Path("path/to/file").read_text()}))
+
+# kubectl create configmap configmap_name --from-literal=key=value
+v1.create_namespaced_config_map(ns, client.V1ConfigMap(metadata=client.V1ObjectMeta(name="configmap_name"), data={"key": "value"}))
+
+# kubectl get secret secret_name -o yaml
+print(cli(["kubectl", "get", "secret", "secret_name", "-o", "yaml", "-n", ns]))
+
+# kubectl get configmap configmap_name -o yaml
+print(v1.read_namespaced_config_map("configmap_name", ns))
+
+### 10. Advanced Operations
+
+# kubectl get all
+print(cli(["kubectl", "get", "all", "-n", ns]))
+
+# kubectl get events
+print(v1.list_namespaced_event(ns).items)
+
+# kubectl get events -A
+print(v1.list_event_for_all_namespaces().items)
+
+# kubectl explain resource
+print(cli(["kubectl", "explain", "resource"]))
+
+# kubectl get resource resource_name -o yaml
+print(cli(["kubectl", "get", "resource", "resource_name", "-o", "yaml", "-n", ns]))
+
+# kubectl get resource resource_name -o json
+print(cli(["kubectl", "get", "resource", "resource_name", "-o", "json", "-n", ns]))
+
+# kubectl delete -f <file>
+print(cli(["kubectl", "delete", "-f", "<file>"]))
+
+# kubectl auth can-i verb resource
+print(cli(["kubectl", "auth", "can-i", "verb", "resource", "-n", ns]))
+
+# kubectl diff -f <file>
+print(cli(["kubectl", "diff", "-f", "<file>"]))
+
+### 11. Troubleshooting and Debugging
+
+# kubectl get events --sort-by=.metadata.creationTimestamp
+print(sorted(v1.list_namespaced_event(ns).items, key=lambda e: e.metadata.creation_timestamp))
+
+# kubectl describe pod pod_name
+print(v1.read_namespaced_pod("pod_name", ns))
+
+# kubectl logs pod_name --previous
+print(v1.read_namespaced_pod_log("pod_name", ns, previous=True))
+
+# kubectl get pod pod_name -o yaml
+print(cli(["kubectl", "get", "pod", "pod_name", "-o", "yaml", "-n", ns]))
+
+# kubectl get pods --field-selector=status.phase=Failed
+print([p.metadata.name for p in v1.list_namespaced_pod(ns, field_selector="status.phase=Failed").items])
+
+### 12. Resource Usage
+
+# kubectl top nodes
+print(cli(["kubectl", "top", "nodes"]))
+
+# kubectl top pods
+print(cli(["kubectl", "top", "pods", "-n", ns]))
+
+# kubectl top pods -A
+print(cli(["kubectl", "top", "pods", "-A"]))
+
+# kubectl top pod pod_name --containers
+print(cli(["kubectl", "top", "pod", "pod_name", "--containers", "-n", ns]))
+
+### 13. Jobs and CronJobs
+
+# kubectl get jobs
+print([j.metadata.name for j in batch.list_namespaced_job(ns).items])
+
+# kubectl describe job job_name
+print(batch.read_namespaced_job("job_name", ns))
+
+# kubectl create job job_name --image=image_name -- command
+print(cli(["kubectl", "create", "job", "job_name", "--image=image_name", "--", "command", "-n", ns]))
+
+# kubectl get cronjobs
+print([j.metadata.name for j in batch.list_namespaced_cron_job(ns).items])
+
+# kubectl describe cronjob cronjob_name
+print(batch.read_namespaced_cron_job("cronjob_name", ns))
+
+# kubectl create job job_name --from=cronjob/cronjob_name
+print(cli(["kubectl", "create", "job", "job_name", "--from=cronjob/cronjob_name", "-n", ns]))
+
+# kubectl delete job job_name
+batch.delete_namespaced_job("job_name", ns)
+
+# kubectl delete cronjob cronjob_name
+batch.delete_namespaced_cron_job("cronjob_name", ns)
+
+### 14. StatefulSets and DaemonSets
+# kubectl get statefulsets
+print([x.metadata.name for x in apps.list_namespaced_stateful_set(ns).items])
+
+# kubectl describe statefulset statefulset_name
+print(apps.read_namespaced_stateful_set("statefulset_name", ns))
+
+# kubectl rollout status statefulset/statefulset_name
+print(cli(["kubectl", "rollout", "status", "statefulset/statefulset_name", "-n", ns]))
+
+# kubectl get daemonsets
+print([x.metadata.name for x in apps.list_namespaced_daemon_set(ns).items])
+
+# kubectl describe daemonset daemonset_name
+print(apps.read_namespaced_daemon_set("daemonset_name", ns))
+
+# kubectl rollout status daemonset/daemonset_name
+print(cli(["kubectl", "rollout", "status", "daemonset/daemonset_name", "-n", ns]))
+
+15. Ingress and Network Policies
+
+# kubectl get ingress
+print([x.metadata.name for x in network.list_namespaced_ingress(ns).items])
+
+# kubectl describe ingress ingress_name
+print(network.read_namespaced_ingress("ingress_name", ns))
+
+# kubectl get networkpolicies
+print([x.metadata.name for x in network.list_namespaced_network_policy(ns).items])
+
+# kubectl describe networkpolicy policy_name
+print(network.read_namespaced_network_policy("policy_name", ns))
+
+### 16. RBAC and Service Accounts
+
+# kubectl get serviceaccounts
+print([x.metadata.name for x in v1.list_namespaced_service_account(ns).items])
+
+# kubectl get roles,rolebindings
+print(rbac.list_namespaced_role(ns).items, rbac.list_namespaced_role_binding(ns).items)
+
+# kubectl get clusterroles,clusterrolebindings
+print(rbac.list_cluster_role().items, rbac.list_cluster_role_binding().items)
+
+# kubectl describe role role_name
+print(rbac.read_namespaced_role("role_name", ns))
+
+# kubectl describe rolebinding binding_name
+print(rbac.read_namespaced_role_binding("binding_name", ns))
+
+# kubectl auth can-i verb resource
+print(cli(["kubectl", "auth", "can-i", "verb", "resource", "-n", ns]))
+
+# kubectl auth can-i verb resource --as=user_name
+print(cli(["kubectl", "auth", "can-i", "verb", "resource", "--as=user_name", "-n", ns]))
+
+
+### 17. Labels and Selectors
+
+# kubectl get pods --show-labels
+print([(p.metadata.name, p.metadata.labels) for p in v1.list_namespaced_pod(ns).items])
+
+# kubectl get pods -l key=value
+print([p.metadata.name for p in v1.list_namespaced_pod(ns, label_selector="key=value").items])
+
+# kubectl label pod pod_name key=value
+v1.patch_namespaced_pod("pod_name", ns, {"metadata": {"labels": {"key": "value"}}})
+
+# kubectl label pod pod_name key-
+v1.patch_namespaced_pod("pod_name", ns, {"metadata": {"labels": {"key": None}}})
+
+# kubectl get pods -l key=value -o wide
+print([(p.metadata.name, p.status.pod_ip, p.spec.node_name) for p in v1.list_namespaced_pod(ns, label_selector="key=value").items])
+
+
+### 18. Scheduling and Node Maintenance
+
+# kubectl cordon node_name
+v1.patch_node("node_name", {"spec": {"unschedulable": True}})
+
+# kubectl drain node_name --ignore-daemonsets
+print(cli(["kubectl", "drain", "node_name", "--ignore-daemonsets"]))
+
+# kubectl uncordon node_name
+v1.patch_node("node_name", {"spec": {"unschedulable": False}})
+
+# kubectl get pods -o wide
+print([(p.metadata.name, p.spec.node_name) for p in v1.list_namespaced_pod(ns).items])
+
+
+### 19. Resource Quotas and Limits
+
+# kubectl get resourcequotas
+print([x.metadata.name for x in v1.list_namespaced_resource_quota(ns).items])
+
+# kubectl describe resourcequota quota_name
+print(v1.read_namespaced_resource_quota("quota_name", ns))
+
+# kubectl get limitranges
+print([x.metadata.name for x in v1.list_namespaced_limit_range(ns).items])
+
+# kubectl describe limitrange limitrange_name
+print(v1.read_namespaced_limit_range("limitrange_name", ns))
+
+
+### 20. Custom Resources and CRDs
+
+# kubectl get crds
+print([x.metadata.name for x in client.ApiextensionsV1Api().list_custom_resource_definition().items])
+
+# kubectl describe crd crd_name
+print(client.ApiextensionsV1Api().read_custom_resource_definition("crd_name"))
+
+# kubectl get custom_resource_type
+print(custom.list_namespaced_custom_object("group", "version", ns, "plural"))
+
+# kubectl get custom_resource_type -A
+print(custom.list_cluster_custom_object("group", "version", "plural"))
+
+# kubectl explain custom_resource_type
+print(cli(["kubectl", "explain", "custom_resource_type"]))
+
+
+"""
+The snippets that invoke kubectl require the CLI to be installed and configured. 
+The other snippets use the Python client directly. Replace placeholder names and the 
+custom resource group, version, and plural with values from your cluster.
+"""
