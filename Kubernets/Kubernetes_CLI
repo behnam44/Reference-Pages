@@ -1,0 +1,168 @@
+1. Cluster Management:
+• kubectl cluster-info                                   : Show cluster information.
+• kubectl get nodes                                      : List cluster nodes.
+• kubectl get nodes -o wide                              : Show extra node details.
+• kubectl describe node node_name                        : Show details for one node.
+• kubectl top nodes                                      : Show node CPU and memory use (requires Metrics Server).
+• kubectl version                                        : Show client and server versions.
+
+2. Pod Management:
+• kubectl get pods                                       : List pods in the current namespace.
+• kubectl get pods -A                                    : List pods in all namespaces.
+• kubectl get pods -o wide                               : Show pod IPs and assigned nodes.
+• kubectl get pods -w                                    : Watch for pod changes.
+• kubectl describe pod pod_name                          : Show details for one pod.
+• kubectl logs pod_name                                  : Show pod logs.
+• kubectl logs pod_name -c container_name                : Show logs from one container.
+• kubectl logs pod_name --previous                       : Show logs from the previous container instance.
+• kubectl logs -f pod_name                               : Stream pod logs.
+• kubectl exec -it pod_name -c container_name -- command : Run a command in a container.
+• kubectl port-forward pod/pod_name 8080:80              : Forward local port 8080 to pod port 80.
+• kubectl delete pod pod_name                            : Delete a pod.
+
+3. Deployment Management:
+• kubectl apply -f <file>                                : Apply a manifest file.
+• kubectl apply -f <dir>                                 : Apply manifests from a directory.
+• kubectl apply -k <dir>                                 : Apply a customized directory.
+• kubectl get deployments                                : List deployments in the current namespace.
+• kubectl get deployments -A                             : List deployments in all namespaces.
+• kubectl describe deployment deployment_name            : Show deployment details.
+• kubectl scale deployment deployment_name --replicas=3  : Set deployment replicas to 3.
+• kubectl rollout status deployment/deployment_name      : Check rollout progress.
+• kubectl rollout history deployment/deployment_name     : Show rollout revisions.
+• kubectl rollout undo deployment/deployment_name        : Roll back to the previous revision.
+• kubectl rollout restart deployment/deployment_name     : Restart deployment pods.
+• kubectl set image deployment/deployment_name container_name=image:tag : Update a container image.
+• kubectl delete deployment deployment_name              : Delete a deployment.
+
+4. Service Management:
+• kubectl get services                                   : List services in the current namespace.
+• kubectl get services -A                                : List services in all namespaces.
+• kubectl get endpoints                                  : List service endpoints.
+• kubectl describe service service_name                  : Show service details.
+• kubectl expose deployment deployment_name --type=LoadBalancer --port=80 : Expose a deployment on port 80.
+• kubectl port-forward service/service_name 8080:80      : Forward local port 8080 to service port 80.
+• kubectl delete service service_name                    : Delete a service.
+
+5. Namespace Management:
+• kubectl get namespaces                                 : List namespaces.
+• kubectl describe namespace namespace_name              : Show namespace details.
+• kubectl create namespace namespace_name                : Create a namespace.
+• kubectl config set-context --current --namespace=namespace_name : Set the current namespace.
+• kubectl delete namespace namespace_name                : Delete a namespace and its resources.
+
+6. Context and Configuration Management:
+• kubectl config get-contexts                            : List configured contexts.
+• kubectl config current-context                         : Show the current context.
+• kubectl config use-context context_name                : Switch contexts.
+• kubectl config view                                    : Show merged kubeconfig settings.
+• kubectl create configmap configmap_name --from-file=path/to/file : Create a ConfigMap from a file.
+• kubectl create secret generic secret_name --from-literal=key=value : Create a Secret from a value.
+• kubectl describe configmap configmap_name              : Show ConfigMap details.
+• kubectl describe secret secret_name                    : Show Secret metadata.
+• kubectl get configmaps                                 : List ConfigMaps in the current namespace.
+• kubectl get secrets                                    : List Secrets in the current namespace.
+• kubectl edit configmap configmap_name                  : Edit a ConfigMap.
+
+7. Volume Management:
+• kubectl get pv                                         : List persistent volumes.
+• kubectl get pvc                                        : List claims in the current namespace.
+• kubectl get pvc -A                                     : List claims in all namespaces.
+• kubectl describe pv pv_name                            : Show persistent volume details.
+• kubectl describe pvc pvc_name                          : Show claim details.
+
+8. Health Checks:
+• kubectl describe pod pod_name                          : Show probe configuration and recent pod events.
+• kubectl get pod pod_name -o wide                       : Show pod status, IP, and node.
+• kubectl get events --sort-by=.metadata.creationTimestamp : List events by time.
+
+9. Secrets and ConfigMaps:
+• kubectl create secret generic secret_name --from-file=path/to/file : Create a Secret from a file.
+• kubectl create secret generic secret_name --from-literal=key=value : Create a Secret from a value.
+• kubectl create configmap configmap_name --from-file=path/to/file : Create a ConfigMap from a file.
+• kubectl create configmap configmap_name --from-literal=key=value : Create a ConfigMap from a value.
+• kubectl get secret secret_name -o yaml                : Show Secret data in base64 form.
+• kubectl get configmap configmap_name -o yaml          : Show a ConfigMap as YAML.
+
+10. Advanced Operations:
+• kubectl get all                                        : List common resource types in the current namespace.
+• kubectl get events                                     : List events in the current namespace.
+• kubectl get events -A                                  : List events in all namespaces.
+• kubectl explain resource                               : Show help for a resource type.
+• kubectl get resource resource_name -o yaml             : Show a resource as YAML.
+• kubectl get resource resource_name -o json             : Show a resource as JSON.
+• kubectl delete -f <file>                               : Delete resources defined in a manifest.
+• kubectl auth can-i verb resource                       : Check your permission to perform an action.
+• kubectl diff -f <file>                                 : Preview changes from a manifest.
+
+11. Troubleshooting and Debugging:
+• kubectl get events --sort-by=.metadata.creationTimestamp : List recent events by time.
+• kubectl describe pod pod_name                          : Inspect pod state and events.
+• kubectl logs pod_name --previous                       : Check logs from a restarted container.
+• kubectl get pod pod_name -o yaml                       : Inspect pod configuration and status.
+• kubectl get pods --field-selector=status.phase=Failed  : List failed pods.
+
+12. Resource Usage:
+• kubectl top nodes                                      : Show node CPU and memory use (requires Metrics Server).
+• kubectl top pods                                       : Show pod CPU and memory use (requires Metrics Server).
+• kubectl top pods -A                                    : Show pod usage across namespaces.
+• kubectl top pod pod_name --containers                  : Show usage by container.
+
+13. Jobs and CronJobs:
+• kubectl get jobs                                       : List Jobs in the current namespace.
+• kubectl describe job job_name                          : Show Job details.
+• kubectl create job job_name --image=image_name -- command : Create a Job to run a command.
+• kubectl get cronjobs                                   : List CronJobs in the current namespace.
+• kubectl describe cronjob cronjob_name                  : Show CronJob details.
+• kubectl create job job_name --from=cronjob/cronjob_name : Run a one-time Job from a CronJob.
+• kubectl delete job job_name                            : Delete a Job.
+• kubectl delete cronjob cronjob_name                    : Delete a CronJob.
+
+14. StatefulSets and DaemonSets:
+• kubectl get statefulsets                               : List StatefulSets.
+• kubectl describe statefulset statefulset_name          : Show StatefulSet details.
+• kubectl rollout status statefulset/statefulset_name    : Check StatefulSet rollout.
+• kubectl get daemonsets                                 : List DaemonSets.
+• kubectl describe daemonset daemonset_name              : Show DaemonSet details.
+• kubectl rollout status daemonset/daemonset_name        : Check DaemonSet rollout.
+
+15. Ingress and Network Policies:
+• kubectl get ingress                                    : List Ingress resources.
+• kubectl describe ingress ingress_name                  : Show Ingress details.
+• kubectl get networkpolicies                            : List NetworkPolicies.
+• kubectl describe networkpolicy policy_name             : Show NetworkPolicy details.
+
+16. RBAC and Service Accounts:
+• kubectl get serviceaccounts                            : List service accounts.
+• kubectl get roles,rolebindings                         : List namespace Roles and RoleBindings.
+• kubectl get clusterroles,clusterrolebindings           : List cluster-wide roles and bindings.
+• kubectl describe role role_name                        : Show Role rules.
+• kubectl describe rolebinding binding_name              : Show RoleBinding subjects.
+• kubectl auth can-i verb resource                       : Check your permission for an action.
+• kubectl auth can-i verb resource --as=user_name        : Check another user's permission.
+
+17. Labels and Selectors:
+• kubectl get pods --show-labels                         : Show pod labels.
+• kubectl get pods -l key=value                          : List pods matching a label.
+• kubectl label pod pod_name key=value                   : Add or update a pod label.
+• kubectl label pod pod_name key-                        : Remove a pod label.
+• kubectl get pods -l key=value -o wide                  : Show matching pods with extra details.
+
+18. Scheduling and Node Maintenance:
+• kubectl cordon node_name                               : Prevent new pods from being scheduled on a node.
+• kubectl drain node_name --ignore-daemonsets            : Evict eligible pods for maintenance.
+• kubectl uncordon node_name                             : Allow pods to be scheduled on a node again.
+• kubectl get pods -o wide                               : Show which nodes pods run on.
+
+19. Resource Quotas and Limits:
+• kubectl get resourcequotas                             : List namespace quotas.
+• kubectl describe resourcequota quota_name              : Show quota usage and limits.
+• kubectl get limitranges                                : List LimitRanges.
+• kubectl describe limitrange limitrange_name            : Show default and maximum resource settings.
+
+20. Custom Resources and CRDs:
+• kubectl get crds                                       : List CustomResourceDefinitions.
+• kubectl describe crd crd_name                          : Show CRD details.
+• kubectl get custom_resource_type                       : List custom resources in the current namespace.
+• kubectl get custom_resource_type -A                    : List namespaced custom resources across namespaces.
+• kubectl explain custom_resource_type                   : Show help for a custom resource type.
