@@ -167,39 +167,39 @@
 • kubectl get custom_resource_type -A                    : List namespaced custom resources across namespaces.
 • kubectl explain custom_resource_type                   : Show help for a custom resource type.
 
-	21. Config Management:
-	• kubectl get configmaps -A:                                           List ConfigMaps in all namespaces.
-	• kubectl get configmap configmap_name -o yaml:                        Show a ConfigMap as YAML.
-	• kubectl create configmap configmap_name --from-literal=key=value:    Create a ConfigMap from a key-value pair.
-	• kubectl apply -f configmap.yaml:                                     Create or update resources from a ConfigMap manifest.
-	• kubectl patch configmap configmap_name -p '{"data":{"key":"new_value"}}':  Update a ConfigMap value.
-	• kubectl delete configmap configmap_name:                             Delete a ConfigMap.
-	• kubectl get secrets -A:                                              List Secrets in all namespaces.
-	• kubectl create secret generic secret_name --from-literal=key=value:  Create a Secret from a key-value pair.
-	• kubectl patch secret secret_name -p '{"stringData":{"key":"new_value"}}':  Update a Secret value.
-	• kubectl delete secret secret_name:                                   Delete a Secret.
-	• kubectl get pod pod_name -o jsonpath='{.spec.containers[*].env}':    Show environment variable settings for a pod.
-	• kubectl rollout restart deployment/deployment_name:                 Restart the pods managed by a deployment.
+21. Config Management:
+• kubectl get configmaps -A:                                           List ConfigMaps in all namespaces.
+• kubectl get configmap configmap_name -o yaml:                        Show a ConfigMap as YAML.
+• kubectl create configmap configmap_name --from-literal=key=value:    Create a ConfigMap from a key-value pair.
+• kubectl apply -f configmap.yaml:                                     Create or update resources from a ConfigMap manifest.
+• kubectl patch configmap configmap_name -p '{"data":{"key":"new_value"}}':  Update a ConfigMap value.
+• kubectl delete configmap configmap_name:                             Delete a ConfigMap.
+• kubectl get secrets -A:                                              List Secrets in all namespaces.
+• kubectl create secret generic secret_name --from-literal=key=value:  Create a Secret from a key-value pair.
+• kubectl patch secret secret_name -p '{"stringData":{"key":"new_value"}}':  Update a Secret value.
+• kubectl delete secret secret_name:                                   Delete a Secret.
+• kubectl get pod pod_name -o jsonpath='{.spec.containers[*].env}':    Show environment variable settings for a pod.
+• kubectl rollout restart deployment/deployment_name:                 Restart the pods managed by a deployment.
 
-	22. Network Policy Management:
-	• kubectl get networkpolicies -A:                                      List NetworkPolicies in all namespaces.
-	• kubectl get networkpolicy policy_name -o yaml:                       Show a NetworkPolicy as YAML.
-	• kubectl describe networkpolicy policy_name:                          Show NetworkPolicy details and selectors.
-	• kubectl apply -f network-policy.yaml:                                Create or update a NetworkPolicy from a manifest.
-	• kubectl delete networkpolicy policy_name:                            Delete a NetworkPolicy.
-	• kubectl get pods --show-labels:                                      List pods and their labels.
-	• kubectl get pods -l app=web:                                         List pods matching a label selector.
-	• kubectl get namespaces --show-labels:                                List namespaces and their labels.
-	• kubectl label namespace namespace_name purpose=testing:              Add or update a namespace label.
+22. Network Policy Management:
+• kubectl get networkpolicies -A:                                      List NetworkPolicies in all namespaces.
+• kubectl get networkpolicy policy_name -o yaml:                       Show a NetworkPolicy as YAML.
+• kubectl describe networkpolicy policy_name:                          Show NetworkPolicy details and selectors.
+• kubectl apply -f network-policy.yaml:                                Create or update a NetworkPolicy from a manifest.
+• kubectl delete networkpolicy policy_name:                            Delete a NetworkPolicy.
+• kubectl get pods --show-labels:                                      List pods and their labels.
+• kubectl get pods -l app=web:                                         List pods matching a label selector.
+• kubectl get namespaces --show-labels:                                List namespaces and their labels.
+• kubectl label namespace namespace_name purpose=testing:              Add or update a namespace label.
 
-	23. User and Access Management (RBAC):
-	• kubectl auth can-i list pods -n namespace_name:                      Check whether you can list pods in a namespace.
-	• kubectl get serviceaccounts -A:                                      List service accounts in all namespaces.
-	• kubectl create serviceaccount service_account_name:                  Create a service account.
-	• kubectl delete serviceaccount service_account_name:                  Delete a service account.
-	• kubectl get roles,rolebindings -n namespace_name:                    List Roles and RoleBindings in a namespace.
-	• kubectl get clusterroles,clusterrolebindings:                        List cluster-wide Roles and RoleBindings.
-	• kubectl create rolebinding binding_name --role=role_name --serviceaccount=namespace_name:service_account_name:  Grant a Role to a service account.
-	• kubectl delete rolebinding binding_name -n namespace_name:           Delete a RoleBinding.
-	• kubectl create clusterrolebinding binding_name --clusterrole=cluster_role_name --serviceaccount=namespace_name:service_account_name:  Grant a ClusterRole to a service account.
-	• kubectl delete clusterrolebinding binding_name:                      Delete a ClusterRoleBinding.
+23. User and Access Management (RBAC):
+• kubectl auth can-i list pods -n namespace_name:                      Check whether you can list pods in a namespace.
+• kubectl get serviceaccounts -A:                                      List service accounts in all namespaces.
+• kubectl create serviceaccount service_account_name:                  Create a service account.
+• kubectl delete serviceaccount service_account_name:                  Delete a service account.
+• kubectl get roles,rolebindings -n namespace_name:                    List Roles and RoleBindings in a namespace.
+• kubectl get clusterroles,clusterrolebindings:                        List cluster-wide Roles and RoleBindings.
+• kubectl create rolebinding binding_name --role=role_name --serviceaccount=namespace_name:service_account_name:  Grant a Role to a service account.
+• kubectl delete rolebinding binding_name -n namespace_name:           Delete a RoleBinding.
+• kubectl create clusterrolebinding binding_name --clusterrole=cluster_role_name --serviceaccount=namespace_name:service_account_name:  Grant a ClusterRole to a service account.
+• kubectl delete clusterrolebinding binding_name:                      Delete a ClusterRoleBinding.
