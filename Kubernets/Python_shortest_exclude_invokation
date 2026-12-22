@@ -560,3 +560,155 @@ print(custom.list_cluster_custom_object("group", "version", "plural"))
 # kubectl explain custom_resource_type
 # CRD schema can be inspected from its OpenAPI schema.
 print(apiext.read_custom_resource_definition("crd_name").spec.versions)
+
+#### 21. Config Management
+
+# kubectl get configmaps -A
+print([(x.metadata.namespace, x.metadata.name) for x in v1.list_config_map_for_all_namespaces().items])
+
+# kubectl get configmap configmap_name -o yaml
+print(client.ApiClient().sanitize_for_serialization(v1.read_namespaced_config_map("configmap_name", ns)))
+
+# kubectl create configmap configmap_name --from-literal=key=value
+v1.create_namespaced_config_map(ns, client.V1ConfigMap(
+    metadata=client.V1ObjectMeta(name="configmap_name"),
+    data={"key": "value"}
+))
+
+# kubectl apply -f configmap.yaml
+from kubernetes.utils import create_from_yaml
+create_from_yaml(client.ApiClient(), "configmap.yaml", namespace=ns)
+
+# kubectl patch configmap configmap_name -p '{"data":{"key":"new_value"}}'
+v1.patch_namespaced_config_map("configmap_name", ns, {"data": {"key": "new_value"}})
+
+# kubectl delete configmap configmap_name
+v1.delete_namespaced_config_map("configmap_name", ns)
+
+# kubectl get secrets -A
+print([(x.metadata.namespace, x.metadata.name, x.type) for x in v1.list_secret_for_all_namespaces().items])
+
+# kubectl create secret generic secret_name --from-literal=key=value
+v1.create_namespaced_secret(ns, client.V1Secret(
+    metadata=client.V1ObjectMeta(name="secret_name"),
+    string_data={"key": "value"}
+))
+
+# kubectl patch secret secret_name -p '{"stringData":{"key":"new_value"}}'
+v1.patch_namespaced_secret("secret_name", ns, {"stringData": {"key": "new_value"}})
+
+# kubectl delete secret secret_name
+v1.delete_namespaced_secret("secret_name", ns)
+
+# kubectl get pod pod_name -o jsonpath='{.spec.containers[*].env}'
+p = v1.read_namespaced_pod("pod_name", ns)
+print([c.env for c in p.spec.containers])
+
+# kubectl rollout restart deployment/deployment_name
+apps.patch_namespaced_deployment(
+    "deployment_name", ns,
+    {"spec": {"template": {"metadata": {"annotations": {
+        "kubectl.kubernetes.io/restartedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ")
+    }}}}}
+)
+
+
+#### 22. Network Policy Management
+
+# kubectl get networkpolicies -A
+print([(x.metadata.namespace, x.metadata.name) for x in network.list_network_policy_for_all_namespaces().items])
+
+# kubectl get networkpolicy policy_name -o yaml
+print(client.ApiClient().sanitize_for_serialization(
+    network.read_namespaced_network_policy("policy_name", ns)
+))
+
+# kubectl describe networkpolicy policy_name
+print(network.read_namespaced_network_policy("policy_name", ns))
+
+# kubectl apply -f network-policy.yaml
+from kubernetes.utils import create_from_yaml
+create_from_yaml(client.ApiClient(), "network-policy.yaml", namespace=ns)
+
+# kubectl delete networkpolicy policy_name
+network.delete_namespaced_network_policy("policy_name", ns)
+
+# kubectl get pods --show-labels
+print([(p.metadata.name, p.metadata.labels) for p in v1.list_namespaced_pod(ns).items])
+
+# kubectl get pods -l app=web
+print([p.metadata.name for p in v1.list_namespaced_pod(ns, label_selector="app=web").items])
+
+# kubectl get namespaces --show-labels
+print([(n.metadata.name, n.metadata.labels) for n in v1.list_namespace().items])
+
+# kubectl label namespace namespace_name purpose=testing
+v1.patch_namespace("namespace_name", {"metadata": {"labels": {"purpose": "testing"}}})
+
+
+#### 23. User and Access Management (RBAC)
+
+# kubectl auth can-i list pods -n namespace_name
+review = client.V1SelfSubjectAccessReview(spec=client.V1SelfSubjectAccessReviewSpec(
+    resource_attributes=client.V1ResourceAttributes(
+        verb="list", resource="pods", namespace="namespace_name"
+    )
+))
+print(client.AuthorizationV1Api().create_self_subject_access_review(review).status.allowed)
+
+# kubectl get serviceaccounts -A
+print([(x.metadata.namespace, x.metadata.name) for x in v1.list_service_account_for_all_namespaces().items])
+
+# kubectl create serviceaccount service_account_name
+v1.create_namespaced_service_account(ns, client.V1ServiceAccount(
+    metadata=client.V1ObjectMeta(name="service_account_name")
+))
+
+# kubectl delete serviceaccount service_account_name
+v1.delete_namespaced_service_account("service_account_name", ns)
+
+# kubectl get roles,rolebindings -n namespace_name
+print(
+    rbac.list_namespaced_role("namespace_name").items,
+    rbac.list_namespaced_role_binding("namespace_name").items
+)
+
+# kubectl get clusterroles,clusterrolebindings
+print(rbac.list_cluster_role().items, rbac.list_cluster_role_binding().items)
+
+# kubectl create rolebinding binding_name --role=role_name --serviceaccount=namespace_name:service_account_name
+rbac.create_namespaced_role_binding("namespace_name", client.V1RoleBinding(
+    metadata=client.V1ObjectMeta(name="binding_name"),
+    role_ref=client.V1RoleRef(
+        api_group="rbac.authorization.k8s.io",
+        kind="Role",
+        name="role_name"
+    ),
+    subjects=[client.V1Subject(
+        kind="ServiceAccount",
+        name="service_account_name",
+        namespace="namespace_name"
+    )]
+))
+
+# kubectl delete rolebinding binding_name -n namespace_name
+rbac.delete_namespaced_role_binding("binding_name", "namespace_name")
+
+# kubectl create clusterrolebinding binding_name --clusterrole=cluster_role_name --serviceaccount=namespace_name:service_account_name
+rbac.create_cluster_role_binding(client.V1ClusterRoleBinding(
+    metadata=client.V1ObjectMeta(name="binding_name"),
+    role_ref=client.V1RoleRef(
+        api_group="rbac.authorization.k8s.io",
+        kind="ClusterRole",
+        name="cluster_role_name"
+    ),
+    subjects=[client.V1Subject(
+        kind="ServiceAccount",
+        name="service_account_name",
+        namespace="namespace_name"
+    )]
+))
+
+# kubectl delete clusterrolebinding binding_name
+rbac.delete_cluster_role_binding("binding_name")
+
