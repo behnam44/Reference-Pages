@@ -203,3 +203,17 @@
 • kubectl delete rolebinding binding_name -n namespace_name:           Delete a RoleBinding.
 • kubectl create clusterrolebinding binding_name --clusterrole=cluster_role_name --serviceaccount=namespace_name:service_account_name:  Grant a ClusterRole to a service account.
 • kubectl delete clusterrolebinding binding_name:                      Delete a ClusterRoleBinding.
+
+24. API Discovery and Resource Types:
+• kubectl api-resources:                                                List resource types available in the cluster.
+• kubectl api-resources --namespaced=true:                              List namespaced resource types.
+• kubectl api-resources --namespaced=false:                             List cluster-scoped resource types.
+• kubectl api-resources --verbs=list,get:                               List resource types that support both list and get.
+• kubectl api-resources -o wide:                                        List resource types with short names, API groups, and supported verbs.
+• kubectl api-versions:                                                 List API versions available in the cluster.
+• kubectl explain pods:                                                 Show the schema and fields for pods.
+• kubectl explain deployments.spec:                                     Show the deployment spec fields.
+• kubectl get --raw /apis:                                              List API groups served by the cluster.
+• kubectl get --raw /api:                                               Show the core API group versions.
+• kubectl get <resource> -A:                                            List a resource type across all namespaces.
+• kubectl get <resource> <name> -o yaml:                                Show a resource definition and status as YAML.
