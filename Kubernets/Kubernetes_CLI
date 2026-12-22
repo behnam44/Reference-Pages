@@ -217,3 +217,12 @@
 • kubectl get --raw /api:                                               Show the core API group versions.
 • kubectl get <resource> -A:                                            List a resource type across all namespaces.
 • kubectl get <resource> <name> -o yaml:                                Show a resource definition and status as YAML.
+
+25. Certificates and Certificate Signing Requests:
+• kubectl get csr:                                                     List certificate signing requests.
+• kubectl get csr -o wide:                                             List certificate signing requests with extra details.
+• kubectl describe csr csr_name:                                       Show details and approval conditions for a CSR.
+• kubectl get csr csr_name -o yaml:                                    Show a CSR definition and status as YAML.
+• kubectl certificate approve csr_name:                                Approve a certificate signing request.
+• kubectl certificate deny csr_name:                                   Deny a certificate signing request.
+• kubectl delete csr csr_name:                                         Delete a certificate signing request.
