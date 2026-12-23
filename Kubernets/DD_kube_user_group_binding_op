@@ -1,0 +1,114 @@
+# Step 1: Confirm Docker Desktop Kubernetes is the active cluster
+kubectl config current-context
+kubectl config use-context docker-desktop
+kubectl cluster-info
+
+# Step 2: Create a namespace for the example
+kubectl create namespace team-dev
+
+
+# Step 3: Create a read-only Role in team-dev
+# Save this as team-dev-reader.yaml
+cat > team-dev-reader.yaml <<'EOF'
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: team-reader
+  namespace: team-dev
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "configmaps", "events"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+EOF
+
+# Apply the Role
+kubectl apply -f team-dev-reader.yaml
+
+
+# Step 4: Create a ServiceAccount to use as a local identity
+kubectl create serviceaccount alice -n team-dev
+
+
+# Step 5: Grant alice the read-only Role
+# Save this as alice-reader-binding.yaml
+cat > alice-reader-binding.yaml <<'EOF'
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: alice-team-reader
+  namespace: team-dev
+subjects:
+  - kind: ServiceAccount
+    name: alice
+    namespace: team-dev
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: team-reader
+EOF
+
+# Apply the RoleBinding
+kubectl apply -f alice-reader-binding.yaml
+
+
+# Step 6: Check alice's permissions
+kubectl auth can-i get pods -n team-dev --as=system:serviceaccount:team-dev:alice
+kubectl auth can-i create deployments -n team-dev --as=system:serviceaccount:team-dev:alice
+kubectl auth can-i --list -n team-dev --as=system:serviceaccount:team-dev:alice
+
+# The first check should say yes; the create check should say no.
+
+
+# Step 7: Bind a group from your authentication provider
+# Replace "developers" with the exact group name your provider reports.
+# Save this as developers-reader-binding.yaml
+cat > developers-reader-binding.yaml <<'EOF'
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: developers-team-reader
+  namespace: team-dev
+subjects:
+  - kind: Group
+    name: developers
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: team-reader
+EOF
+
+kubectl apply -f developers-reader-binding.yaml
+
+# Check the identity and groups recognized for your current login
+kubectl auth whoami -o yaml
+
+# Note: the group binding only grants access to users whose authenticated
+# identity includes the exact group name "developers". Creating this
+# RoleBinding does not create a group or add users to it.
+
+
+# Step 8: Change alice from read-only to edit access
+# The built-in "edit" ClusterRole can be granted within this namespace.
+kubectl create rolebinding alice-team-edit \
+  --clusterrole=edit \
+  --serviceaccount=team-dev:alice \
+  -n team-dev
+
+# Check the changed permission
+kubectl auth can-i create deployments -n team-dev \
+  --as=system:serviceaccount:team-dev:alice
+
+
+# Step 9: Remove the extra edit access if you want read-only again
+kubectl delete rolebinding alice-team-edit -n team-dev
+
+
+# Step 10: Inspect or remove the access setup
+kubectl get role,rolebinding,serviceaccount -n team-dev
+kubectl describe rolebinding alice-team-reader -n team-dev
+kubectl delete rolebinding alice-team-reader -n team-dev
+kubectl delete serviceaccount alice -n team-dev
